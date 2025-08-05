@@ -1,0 +1,89 @@
+from tkinter import *
+from chatterbot import ChatBot  # chatbot class
+from chatterbot.trainers import ListTrainer # to train the chatbot object
+import os
+import pyttsx3
+import speech_recognition
+import threading
+
+bot=ChatBot('SAYA Bot')  #object is created
+trainer=ListTrainer(bot)
+
+for files in os.listdir('data/'):
+    data=open('data/'+files,'r',encoding='utf-8').readlines()
+    trainer.train(data)
+
+#data=open('greetings.yml','r',encoding='utf-8').readlines()
+#trainer.train(data)
+
+def botReply():
+    question=questionField.get()
+    question=question.capitalize()
+    answer=bot.get_response(question)
+
+    textarea.insert(END,'You: '+question+"\n\n")
+    textarea.insert(END,'Bot: '+str(answer)+"\n\n")
+    pyttsx3.speak(answer)
+    questionField.delete(0,END)
+
+def audioToText():
+    while True:
+      
+      sr=speech_recognition.Recognizer() 
+      try:
+          
+          with speech_recognition.Microphone()as m:
+           sr.adjust_for_ambient_noise(m,duration=0.6)
+           audio=sr.listen(m)
+           query = sr.recognize_google(audio)
+        
+           questionField.delete(0,END)
+           questionField.insert(0,query)
+           botReply()
+      except Exception as e:
+        print(e)    
+
+root=Tk()
+
+root.geometry('500x500+550+100')
+root.title('SAYA Chatbot')
+root.config(bg='dark blue')
+
+logoPic=PhotoImage(file='image.png')
+
+logoPicLabel=Label(root,image=logoPic)
+logoPicLabel.pack(pady=8)
+
+centerFrame=Frame(root)
+centerFrame.pack()
+
+Scrollbar=Scrollbar(centerFrame)
+Scrollbar.pack(side=RIGHT)
+
+textarea=Text(centerFrame,font=('times new roman',18,'bold'),height=8,yscrollcommand=Scrollbar.set,wrap='word')
+
+textarea.pack(side=LEFT)
+Scrollbar.config(command=textarea.yview)
+
+
+questionField=Entry(root,font=('verdana',20,'bold'))
+questionField.pack(pady=15,fill=X)
+
+
+askPic=PhotoImage(file='image2.png')
+
+askbutton=Button(root,image=askPic,command=botReply )
+askbutton.pack()
+
+
+def click(event):
+    askbutton.invoke()
+
+root.bind('<Return>',click)
+
+thread=threading.Thread(target=audioToText, daemon=True)
+# thread.setDaemon(True)
+thread.start()
+
+
+root.mainloop()
